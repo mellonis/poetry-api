@@ -25,6 +25,12 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Install release tooling
+        # Pinned semantic-release toolchain, kept out of package.json on purpose:
+        # it pulls in the npm package, which bundles old tar/glob/minimatch
+        # (Dependabot alerts with no upstream fix). Same versions as the
+        # previously vendored devDependencies; .releaserc.json is unchanged.
+        run: npm install --no-save --no-package-lock --no-audit --no-fund semantic-release@26.0.1 @semantic-release/commit-analyzer@13.0.1 @semantic-release/release-notes-generator@14.1.1 @semantic-release/npm@13.2.0 @semantic-release/git@11.0.1 @semantic-release/github@12.0.11
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_PAT }}

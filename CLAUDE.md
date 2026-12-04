@@ -25,6 +25,10 @@ node build/index.js
 ./smoke-test.sh [base_url]      # full auth flow (test cases in smoke-tests/*.sh)
 ```
 
+## Releases
+
+Releases are automated: pushing to `master` runs `.github/workflows/release.yml` → semantic-release analyzes conventional commits, bumps `package.json` version, commits it with `[skip ci]`, and creates a GitHub Release (config in `.releaserc.json`). The semantic-release toolchain is deliberately **not** in `devDependencies` (it pulls in the `npm` package, which bundles vulnerable `tar`/`glob`/`minimatch` with no upstream fix) — the workflow installs exact pinned versions at release time. Consequently `npx semantic-release` locally will not work out of the box; releases run in CI only.
+
 ## Local development with DDEV (recommended)
 
 ```bash
