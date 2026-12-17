@@ -32,6 +32,34 @@ async function buildApp(mysql: MySQLPromisePool) {
   return app;
 }
 
+describe('GET /setup/status — rate limit', () => {
+  it('429 from the rate limiter stays 429, not a 500 serialization error', async () => {
+    const app = Fastify({ logger: false });
+    app.setValidatorCompiler(validatorCompiler);
+    app.setSerializerCompiler(serializerCompiler);
+    app.decorate('mysql', unreachableMysql());
+    await app.register(rateLimit, {
+      global: false,
+      errorResponseBuilder: (_req, ctx) => ({
+        statusCode: 429,
+        error: 'rate_limited',
+        message: `Too many requests. Try again in ${Math.ceil(ctx.ttl / 1000)}s.`,
+      }),
+    });
+    await app.register(setupPlugin);
+    await app.ready();
+
+    let res = await app.inject({ method: 'GET', url: '/setup/status' });
+    for (let i = 0; i < 70 && res.statusCode === 200; i++) {
+      res = await app.inject({ method: 'GET', url: '/setup/status' });
+    }
+
+    expect(res.statusCode).toBe(429);
+    expect(res.json()).toMatchObject({ statusCode: 429, error: 'rate_limited' });
+    await app.close();
+  });
+});
+
 describe('GET /setup/status', () => {
   beforeEach(() => { delete process.env.INITIAL_ADMIN_PASSWORD; });
   afterEach(() => { delete process.env.INITIAL_ADMIN_PASSWORD; });
