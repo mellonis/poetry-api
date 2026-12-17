@@ -29,7 +29,14 @@ export async function setupPlugin(fastify: FastifyInstance) {
     if (hasZodFastifySchemaValidationErrors(err)) {
       return reply.code(400).send({ error: 'validation' as const, issues: err.validation });
     }
-    return reply.send(err);
+    if (err instanceof Error) {
+      return reply.send(err);
+    }
+    const statusCode = (err as { statusCode?: unknown } | null)?.statusCode;
+    if (typeof statusCode === 'number' && statusCode >= 400 && statusCode <= 599) {
+      return reply.code(statusCode).send(err);
+    }
+    return reply.code(500).send({ error: 'internal' as const });
   });
 
   fastify.get(
